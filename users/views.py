@@ -16,6 +16,8 @@ from .serializers import (
     CustomTokenObtainPairSerializer,
     RegisterValidateSerializer,
 )
+from .tasks import add, send_otp_mail
+from time import sleep
 
 
 class CustomTokenObtainPairView(TokenObtainPairView):
@@ -26,6 +28,8 @@ class AuthorizationAPIView(CreateAPIView):
     serializer_class = AuthValidateSerializer
 
     def post(self, request):
+        add.delay(3, 6)
+        # sleep(15)
         serializer = AuthValidateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -68,6 +72,7 @@ class RegistrationAPIView(CreateAPIView):
 
             confirmation_code = ConfirmationCode.objects.create(user=user, code=code)
 
+            send_otp_mail.delay(email, code)
         return Response(
             status=status.HTTP_201_CREATED,
             data={"user_id": user.id, "confirmation_code": code},
